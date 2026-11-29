@@ -1,0 +1,28 @@
+{
+  "name": "cascade",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Cascade — multi-tenant engineering delivery & mentorship platform",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @cascade/api --filter @cascade/worker --filter @cascade/web dev",
+    "dev:api": "pnpm --filter @cascade/api dev",
+    "dev:worker": "pnpm --filter @cascade/worker dev",
+    "dev:web": "pnpm --filter @cascade/web dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:generate": "pnpm --filter @cascade/database generate",
+    "db:migrate": "pnpm --filter @cascade/database migrate:dev",
+    "db:migrate:deploy": "pnpm --filter @cascade/database migrate:deploy",
+    "db:seed": "pnpm --filter @cascade/database seed",
+    "db:studio": "pnpm --filter @cascade/database studio",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  }
+}

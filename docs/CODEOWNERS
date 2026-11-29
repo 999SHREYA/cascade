@@ -1,0 +1,28 @@
+# Ownership map — how a tech lead would assign review responsibility.
+# (GitHub CODEOWNERS format; replace with real GitHub usernames when public.)
+
+# Platform / monorepo root
+*                       @cascade-lead
+
+# Identity
+/apps/api/src/identity/ @cascade-identity
+/packages/database/prisma/schema.prisma @cascade-lead @cascade-identity
+
+# Work
+/apps/api/src/work/     @cascade-work
+
+# Mentorship + ADR
+/apps/api/src/mentorship/ @cascade-mentorship
+/apps/api/src/adr/        @cascade-mentorship
+
+# Worker / jobs
+/apps/worker/           @cascade-platform
+
+# Web
+/apps/web/              @cascade-web
+
+# Infra
+/infra/                 @cascade-platform @cascade-lead
+
+# Docs / ADRs
+/docs/                  @cascade-lead

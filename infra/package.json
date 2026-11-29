@@ -1,0 +1,12 @@
+{
+  "name": "@cascade/infra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AWS CDK stacks land in Phase 7",
+  "scripts": {
+    "build": "echo \"infra: CDK scaffold in Phase 7\"",
+    "typecheck": "echo \"infra: skip until Phase 7\"",
+    "lint": "echo \"infra: skip until Phase 7\"",
+    "test": "echo \"infra: skip until Phase 7\""
+  }
+}

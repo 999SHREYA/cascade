@@ -1,0 +1,429 @@
+// Cascade domain model — multi-tenant engineering delivery + mentorship.
+// Interview angles: normalization, FKs, indexes, soft delete, audit, tenancy.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum OrgRole {
+  ORG_ADMIN
+  TECH_LEAD
+  DEVELOPER
+  MENTOR
+  VIEWER
+}
+
+enum InviteStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum IssueStatus {
+  BACKLOG
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+  CANCELLED
+}
+
+enum IssuePriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum MentorshipStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum ReviewStatus {
+  OPEN
+  APPROVED
+  CHANGES_REQUESTED
+  CLOSED
+}
+
+enum AdrStatus {
+  PROPOSED
+  ACCEPTED
+  SUPERSEDED
+  DEPRECATED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  INVITE
+  ROLE_CHANGE
+  STATUS_CHANGE
+}
+
+// ─── Identity & tenancy ───────────────────────────────────────────────────────
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  name         String
+  avatarUrl    String?   @map("avatar_url")
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  memberships          Membership[]
+  refreshTokens        RefreshToken[]
+  invitesSent          Invite[]            @relation("InviteSender")
+  ownedProjects        Project[]           @relation("ProjectOwner")
+  reportedIssues       Issue[]             @relation("IssueReporter")
+  assignedIssues       IssueAssignee[]
+  comments             Comment[]
+  mentorshipsAsMentor  Mentorship[]        @relation("MentorshipMentor")
+  mentorshipsAsMentee  Mentorship[]        @relation("MentorshipMentee")
+  reviewRequests       ReviewRequest[]     @relation("ReviewAuthor")
+  reviewAssignments    ReviewAssignment[]
+  adrsAuthored         Adr[]               @relation("AdrAuthor")
+  auditEvents          AuditEvent[]
+
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model Organization {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  memberships Membership[]
+  invites     Invite[]
+  projects    Project[]
+  mentorships Mentorship[]
+  adrs        Adr[]
+  auditEvents AuditEvent[]
+
+  @@index([deletedAt])
+  @@map("organizations")
+}
+
+model Membership {
+  id             String    @id @default(cuid())
+  organizationId String    @map("organization_id")
+  userId         String    @map("user_id")
+  role           OrgRole   @default(DEVELOPER)
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([organizationId, role])
+  @@map("memberships")
+}
+
+model Invite {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  email          String
+  role           OrgRole      @default(DEVELOPER)
+  tokenHash      String       @unique @map("token_hash")
+  status         InviteStatus @default(PENDING)
+  invitedById    String       @map("invited_by_id")
+  expiresAt      DateTime     @map("expires_at")
+  acceptedAt     DateTime?    @map("accepted_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy    User         @relation("InviteSender", fields: [invitedById], references: [id])
+
+  @@index([organizationId, email])
+  @@index([status, expiresAt])
+  @@map("invites")
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  replacedById String? @map("replaced_by_id")
+  userAgent String?   @map("user_agent")
+  ip        String?
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+// ─── Work ─────────────────────────────────────────────────────────────────────
+
+model Project {
+  id             String        @id @default(cuid())
+  organizationId String        @map("organization_id")
+  name           String
+  key            String // e.g. CAS — used for issue keys CAS-12
+  description    String?
+  status         ProjectStatus @default(ACTIVE)
+  ownerId        String        @map("owner_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  deletedAt      DateTime?     @map("deleted_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  owner        User         @relation("ProjectOwner", fields: [ownerId], references: [id])
+  issues       Issue[]
+  labels       Label[]
+  adrs         Adr[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId, status])
+  @@index([ownerId])
+  @@index([deletedAt])
+  @@map("projects")
+}
+
+model Issue {
+  id             String        @id @default(cuid())
+  organizationId String        @map("organization_id") // denormalized for tenant-scoped queries
+  projectId      String        @map("project_id")
+  number         Int // per-project sequence → KEY-number
+  title          String
+  description    String?
+  status         IssueStatus   @default(BACKLOG)
+  priority       IssuePriority @default(MEDIUM)
+  reporterId     String        @map("reporter_id")
+  dueAt          DateTime?     @map("due_at")
+  version        Int           @default(1) // optimistic concurrency
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  deletedAt      DateTime?     @map("deleted_at")
+
+  project    Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  reporter   User            @relation("IssueReporter", fields: [reporterId], references: [id])
+  assignees  IssueAssignee[]
+  comments   Comment[]
+  labels     IssueLabel[]
+  reviews    ReviewRequest[]
+
+  @@unique([projectId, number])
+  @@index([organizationId, status])
+  @@index([projectId, status, priority])
+  @@index([reporterId])
+  @@index([deletedAt])
+  @@map("issues")
+}
+
+model IssueAssignee {
+  issueId    String   @map("issue_id")
+  userId     String   @map("user_id")
+  assignedAt DateTime @default(now()) @map("assigned_at")
+
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([issueId, userId])
+  @@index([userId])
+  @@map("issue_assignees")
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  issueId   String    @map("issue_id")
+  authorId  String    @map("author_id")
+  body      String
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  issue  Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  author User  @relation(fields: [authorId], references: [id])
+
+  @@index([issueId, createdAt])
+  @@index([authorId])
+  @@map("comments")
+}
+
+model Label {
+  id        String   @id @default(cuid())
+  projectId String   @map("project_id")
+  name      String
+  color     String   @default("#64748B")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  project Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  issues  IssueLabel[]
+
+  @@unique([projectId, name])
+  @@map("labels")
+}
+
+model IssueLabel {
+  issueId String @map("issue_id")
+  labelId String @map("label_id")
+
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  label Label @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([issueId, labelId])
+  @@map("issue_labels")
+}
+
+// ─── Mentorship ───────────────────────────────────────────────────────────────
+
+model Mentorship {
+  id             String           @id @default(cuid())
+  organizationId String           @map("organization_id")
+  mentorId       String           @map("mentor_id")
+  menteeId       String           @map("mentee_id")
+  status         MentorshipStatus @default(ACTIVE)
+  focusAreas     String[]         @default([]) @map("focus_areas")
+  startedAt      DateTime         @default(now()) @map("started_at")
+  endedAt        DateTime?        @map("ended_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  mentor       User            @relation("MentorshipMentor", fields: [mentorId], references: [id])
+  mentee       User            @relation("MentorshipMentee", fields: [menteeId], references: [id])
+  reviews      ReviewRequest[]
+
+  @@unique([organizationId, mentorId, menteeId, status])
+  @@index([organizationId, status])
+  @@index([mentorId])
+  @@index([menteeId])
+  @@map("mentorships")
+}
+
+model ReviewRequest {
+  id             String       @id @default(cuid())
+  organizationId String       @map("organization_id")
+  mentorshipId   String?      @map("mentorship_id")
+  issueId        String?      @map("issue_id")
+  authorId       String       @map("author_id")
+  title          String
+  summary        String?
+  status         ReviewStatus @default(OPEN)
+  slaDueAt       DateTime?    @map("sla_due_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  closedAt       DateTime?    @map("closed_at")
+
+  mentorship  Mentorship?        @relation(fields: [mentorshipId], references: [id])
+  issue       Issue?             @relation(fields: [issueId], references: [id])
+  author      User               @relation("ReviewAuthor", fields: [authorId], references: [id])
+  assignments ReviewAssignment[]
+  feedback    ReviewFeedback[]
+
+  @@index([organizationId, status])
+  @@index([authorId])
+  @@index([slaDueAt, status])
+  @@map("review_requests")
+}
+
+model ReviewAssignment {
+  reviewRequestId String @map("review_request_id")
+  reviewerId      String @map("reviewer_id")
+
+  reviewRequest ReviewRequest @relation(fields: [reviewRequestId], references: [id], onDelete: Cascade)
+  reviewer      User          @relation(fields: [reviewerId], references: [id])
+
+  @@id([reviewRequestId, reviewerId])
+  @@index([reviewerId])
+  @@map("review_assignments")
+}
+
+model ReviewFeedback {
+  id              String       @id @default(cuid())
+  reviewRequestId String       @map("review_request_id")
+  authorId        String       @map("author_id")
+  body            String
+  verdict         ReviewStatus // APPROVED | CHANGES_REQUESTED typically
+  createdAt       DateTime     @default(now()) @map("created_at")
+
+  reviewRequest ReviewRequest @relation(fields: [reviewRequestId], references: [id], onDelete: Cascade)
+
+  @@index([reviewRequestId, createdAt])
+  @@map("review_feedback")
+}
+
+// ─── ADR vault ────────────────────────────────────────────────────────────────
+
+model Adr {
+  id              String    @id @default(cuid())
+  organizationId  String    @map("organization_id")
+  projectId       String?   @map("project_id")
+  number          Int
+  title           String
+  status          AdrStatus @default(PROPOSED)
+  context         String
+  decision        String
+  consequences    String?
+  authorId        String    @map("author_id")
+  supersededById  String?   @map("superseded_by_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id])
+  author       User         @relation("AdrAuthor", fields: [authorId], references: [id])
+  supersededBy Adr?         @relation("AdrSupersedes", fields: [supersededById], references: [id])
+  supersedes   Adr[]        @relation("AdrSupersedes")
+
+  @@unique([organizationId, number])
+  @@index([organizationId, status])
+  @@index([projectId])
+  @@map("adrs")
+}
+
+// ─── Audit (append-only) ──────────────────────────────────────────────────────
+
+model AuditEvent {
+  id             String      @id @default(cuid())
+  organizationId String?     @map("organization_id")
+  actorId        String?     @map("actor_id")
+  action         AuditAction
+  entityType     String      @map("entity_type")
+  entityId       String      @map("entity_id")
+  metadata       Json?
+  ip             String?
+  createdAt      DateTime    @default(now()) @map("created_at")
+
+  organization Organization? @relation(fields: [organizationId], references: [id])
+  actor        User?         @relation(fields: [actorId], references: [id])
+
+  @@index([organizationId, createdAt])
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@map("audit_events")
+}
