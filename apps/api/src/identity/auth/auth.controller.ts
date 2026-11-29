@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Post, Req, Res, UsePipes } from "@nestjs/common";
+import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import type { Request, Response } from "express";
 import {
   loginSchema,
@@ -12,6 +13,8 @@ import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import { AuthService } from "./auth.service";
 import { REFRESH_COOKIE, type RequestUser } from "./auth.types";
 
+@ApiTags("auth")
+@ApiBearerAuth()
 @Controller("auth")
 export class AuthController {
   constructor(private readonly auth: AuthService) {}

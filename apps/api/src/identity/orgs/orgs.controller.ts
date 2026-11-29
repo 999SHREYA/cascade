@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards, UsePipes } from "@nestjs/common";
+import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
   acceptInviteSchema,
   createInviteSchema,
@@ -16,6 +17,8 @@ import { OrgRolesGuard } from "../../common/guards/org-roles.guard";
 import type { RequestUser } from "../auth/auth.types";
 import { OrgsService } from "./orgs.service";
 
+@ApiTags("orgs")
+@ApiBearerAuth()
 @Controller()
 export class OrgsController {
   constructor(private readonly orgs: OrgsService) {}

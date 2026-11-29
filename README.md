@@ -50,6 +50,8 @@ pnpm dev:api
 
 Health check: [http://localhost:3001/v1/health](http://localhost:3001/v1/health)
 
+OpenAPI: [http://localhost:3001/v1/docs](http://localhost:3001/v1/docs)
+
 Seed logins (password `Password123!`):
 
 - `admin@cascade.dev` — Org Admin
@@ -67,6 +69,8 @@ Seed logins (password `Password123!`):
 | `pnpm dev:api` | Nest API on `:3001` |
 | `pnpm dev:worker` | BullMQ activity worker |
 | `pnpm dev:web` | Next.js on `:3000` |
+| `pnpm test` | API e2e + worker + web tests |
+| `pnpm lint` | ESLint / typecheck across packages |
 
 ## Roadmap
 
@@ -78,7 +82,7 @@ Seed logins (password `Password123!`):
 | **3** | Mentorship + ADR vault ✅ |
 | **4** | Redis cache + BullMQ + WebSockets ✅ |
 | **5** | Next.js portal UI ✅ |
-| **6** | Tests + CI + OpenAPI |
+| **6** | Tests + CI + OpenAPI ✅ |
 | **7** | AWS CDK deploy |
 | **8** | Interview map polish + portfolio case study |
 

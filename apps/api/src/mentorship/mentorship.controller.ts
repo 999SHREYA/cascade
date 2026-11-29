@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
+import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
   createAdrSchema,
   createMentorshipSchema,
@@ -22,6 +23,8 @@ import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe";
 import type { RequestUser } from "../identity/auth/auth.types";
 import { MentorshipService } from "./mentorship.service";
 
+@ApiTags("mentorship")
+@ApiBearerAuth()
 @Controller("orgs/:orgId")
 @UseGuards(OrgRolesGuard)
 export class MentorshipController {

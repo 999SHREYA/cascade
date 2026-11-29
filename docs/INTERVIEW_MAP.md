@@ -26,8 +26,9 @@ Use this as your study script. As phases land, links get more specific.
 | Status workflows | review feedback -> review status transitions | When does a review become approved vs changes requested? |
 | Pagination | shared `paginationQuerySchema` | Cursor vs offset |
 | File uploads | S3 signed URLs Phase 4/7 | Why not upload through API body forever? |
-| Testing | Phase 6 | Integration test with Postgres |
-| CI/CD | Phase 6 GH Actions | What blocks merge? |
+| Testing | `apps/api/test/app.e2e-spec.ts` | Integration test with Postgres |
+| CI/CD | `.github/workflows/ci.yml` | What blocks merge? |
+| OpenAPI | `/v1/docs` (Swagger) | How do you document a REST API? |
 | Docker | `docker-compose.yml` | Local parity with prod |
 | AWS deploy | `infra/` Phase 7 | Draw ECS + RDS + Redis |
 | System design | `docs/ARCHITECTURE.md` | Design Linear-like SaaS |

@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
+import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import {
   createCommentSchema,
   createIssueSchema,
@@ -20,6 +21,8 @@ import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe";
 import type { RequestUser } from "../identity/auth/auth.types";
 import { WorkService } from "./work.service";
 
+@ApiTags("work")
+@ApiBearerAuth()
 @Controller("orgs/:orgId")
 @UseGuards(OrgRolesGuard)
 export class WorkController {
