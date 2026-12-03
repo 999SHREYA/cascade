@@ -70,8 +70,13 @@ Seed logins (password `Password123!`):
 | `pnpm lint` | ESLint across packages |
 | `pnpm typecheck` | TypeScript `--noEmit` across packages |
 | `pnpm test` | API e2e (Postgres+Redis) + worker Jest + web Vitest |
+| `pnpm docker:build:api` | Build API container image |
+| `pnpm docker:prod` | Run full stack via `docker-compose.prod.yml` |
+| `pnpm docker:migrate` | Run Prisma migrate inside compose |
 
 OpenAPI UI: [http://localhost:3001/v1/docs](http://localhost:3001/v1/docs)
+
+Docker notes: [docs/DOCKER.md](docs/DOCKER.md)
 
 ## Roadmap
 
@@ -84,7 +89,7 @@ OpenAPI UI: [http://localhost:3001/v1/docs](http://localhost:3001/v1/docs)
 | **4** | Redis cache + BullMQ + WebSockets ✅ |
 | **5** | Next.js portal UI ✅ |
 | **6** | Tests + CI + OpenAPI ✅ |
-| **7** | AWS CDK deploy |
+| **7** | Docker images + AWS CDK deploy (Dockerfiles ✅, AWS next) |
 | **8** | Interview map polish + portfolio case study |
 
 ## Docs

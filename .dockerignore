@@ -1,0 +1,19 @@
+# Keep build context small — Docker sends this folder to the daemon.
+node_modules
+**/node_modules
+**/dist
+**/.next
+**/coverage
+.git
+.github
+.cursor
+**/*.md
+!README.md
+.env
+.env.*
+!.env.example
+infra/cdk.out
+**/*.log
+**/.turbo
+**/tsconfig.tsbuildinfo
+agent-transcripts

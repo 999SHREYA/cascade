@@ -1,0 +1,106 @@
+# Full Cascade stack as containers (local rehearsal for AWS/ECS).
+# Usage:
+#   docker compose -f docker-compose.prod.yml up --build
+#
+# Inside the compose network, Postgres is `postgres:5432` (not host :5433).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cascade
+      POSTGRES_PASSWORD: cascade
+      POSTGRES_DB: cascade
+    volumes:
+      - cascade_pg_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cascade -d cascade"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - cascade_redis_prod:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: production
+      API_PORT: "3001"
+      DATABASE_URL: postgresql://cascade:cascade@postgres:5432/cascade?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_ACCESS_SECRET: prod-access-secret-change-me-32charsx
+      JWT_REFRESH_SECRET: prod-refresh-secret-change-me-32chars
+      JWT_ACCESS_TTL: 15m
+      JWT_REFRESH_TTL: 7d
+      WEB_ORIGIN: http://localhost:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://cascade:cascade@postgres:5432/cascade?schema=public
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        API_PROXY_URL: http://api:3001
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Runtime fallback if rewrite env is read dynamically in future
+      API_PROXY_URL: http://api:3001
+    depends_on:
+      - api
+
+  # One-shot migration job (run explicitly — see README / DOCKER.md)
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    profiles: ["tools"]
+    working_dir: /app
+    environment:
+      DATABASE_URL: postgresql://cascade:cascade@postgres:5432/cascade?schema=public
+    entrypoint: ["pnpm", "--filter", "@cascade/database", "migrate:deploy"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  cascade_pg_prod:
+  cascade_redis_prod:

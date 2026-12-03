@@ -23,6 +23,12 @@
     "db:studio": "pnpm --filter @cascade/database studio",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
-    "docker:logs": "docker compose logs -f"
+    "docker:logs": "docker compose logs -f",
+    "docker:build:api": "docker build -f apps/api/Dockerfile -t cascade-api:local .",
+    "docker:build:worker": "docker build -f apps/worker/Dockerfile -t cascade-worker:local .",
+    "docker:build:web": "docker build -f apps/web/Dockerfile -t cascade-web:local .",
+    "docker:prod": "docker compose -f docker-compose.prod.yml up --build",
+    "docker:prod:down": "docker compose -f docker-compose.prod.yml down",
+    "docker:migrate": "docker compose -f docker-compose.prod.yml --profile tools run --rm migrate"
   }
 }

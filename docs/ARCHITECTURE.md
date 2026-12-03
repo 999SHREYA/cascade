@@ -18,6 +18,18 @@ Next.js (:3000) ──► Nest API (:3001/v1 + /events)
 Worker ───────────────── Redis (:6379)
 ```
 
+## Container rehearsal (`docker-compose.prod.yml`)
+
+Same topology as AWS, on your laptop:
+
+```
+web  →  api  →  postgres
+         │         redis
+       worker ──┘
+```
+
+Images: `apps/api/Dockerfile`, `apps/worker/Dockerfile`, `apps/web/Dockerfile`. See `docs/DOCKER.md`.
+
 ## Target (Phase 7)
 
 ```
