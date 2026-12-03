@@ -54,3 +54,10 @@ Every business query includes `organizationId` (and membership role). UI hiding 
 ## Soft delete + audit
 
 User-facing entities carry `deletedAt`. `audit_events` is **append-only** (no updates/deletes in app code).
+
+## Quality gates (Phase 6)
+
+- OpenAPI at `/v1/docs` (Swagger via Nest)
+- API e2e (Vitest + Supertest) against Postgres schema `cascade_e2e` + Redis DB 1
+- Worker unit tests (Jest); web unit tests (Vitest + Testing Library)
+- GitHub Actions: typecheck → lint → test → build with Compose-equivalent Postgres/Redis services

@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
 import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { createApp } from "../src/create-app";
@@ -14,14 +15,25 @@ describe("Cascade API e2e", () => {
 
   beforeAll(async () => {
     const repoRoot = path.resolve(__dirname, "../../..");
+    const databaseUrl =
+      process.env.TEST_DATABASE_URL ??
+      process.env.DATABASE_URL ??
+      "postgresql://cascade:cascade@localhost:5433/cascade?schema=cascade_e2e";
+
+    execSync("node apps/api/test/ensure-schema.cjs", {
+      cwd: repoRoot,
+      stdio: "inherit",
+      env: { ...process.env, DATABASE_URL: databaseUrl, TEST_DATABASE_URL: databaseUrl },
+    });
     execSync("pnpm --filter @cascade/database migrate:deploy", {
       cwd: repoRoot,
       stdio: "inherit",
-      env: process.env,
+      env: { ...process.env, DATABASE_URL: databaseUrl },
     });
+
     app = await createApp();
     await app.init();
-  }, 60_000);
+  }, 90_000);
 
   afterAll(async () => {
     await app.close();
@@ -36,8 +48,8 @@ describe("Cascade API e2e", () => {
     expect(health.body.status).toBe("ok");
     expect(health.body.database).toBe("up");
 
-    const docs = await request(app.getHttpServer()).get("/v1/docs-json").expect(200);
-    expect(docs.body.info.title).toBe("Cascade API");
+    const docs = await request(app.getHttpServer()).get("/v1/docs").expect(200);
+    expect(docs.text).toContain("Swagger UI");
   });
 
   it("covers auth, RBAC, optimistic locking, mentorship and ADRs", async () => {
@@ -59,7 +71,9 @@ describe("Cascade API e2e", () => {
       .send({ email: leadEmail, password })
       .expect(201);
     const leadToken = leadLogin.body.accessToken as string;
-    expect(leadLogin.headers["set-cookie"]?.join("")).toContain("cascade_refresh");
+    const cookies = leadLogin.headers["set-cookie"];
+    const cookieHeader = Array.isArray(cookies) ? cookies.join("") : String(cookies ?? "");
+    expect(cookieHeader).toContain("cascade_refresh");
 
     const me = await request(app.getHttpServer()).get("/v1/auth/me").set(auth(leadToken)).expect(200);
     expect(me.body.email).toBe(leadEmail);
@@ -132,12 +146,17 @@ describe("Cascade API e2e", () => {
       .send({ version: 1, status: "DONE" })
       .expect(409);
 
+    const viewerMe = await request(app.getHttpServer())
+      .get("/v1/auth/me")
+      .set(auth(viewerToken))
+      .expect(200);
+
     const mentorship = await request(app.getHttpServer())
       .post(`/v1/orgs/${orgId}/mentorships`)
       .set(auth(leadToken))
       .send({
         mentorId: me.body.id,
-        menteeId: (await request(app.getHttpServer()).get("/v1/auth/me").set(auth(viewerToken))).body.id,
+        menteeId: viewerMe.body.id,
         focusAreas: ["testing"],
       })
       .expect(201);

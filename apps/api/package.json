@@ -9,7 +9,7 @@
     "start:prod": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint \"src/**/*.ts\"",
-    "test": "jest --config jest.config.cjs --runInBand"
+    "test": "vitest run"
   },
   "dependencies": {
     "@cascade/database": "workspace:*",
@@ -21,7 +21,7 @@
     "@nestjs/passport": "^12.0.2",
     "@nestjs/platform-express": "^11.0.12",
     "@nestjs/platform-socket.io": "^11.0.12",
-    "@nestjs/swagger": "^11.2.1",
+    "@nestjs/swagger": "^11.4.8",
     "@nestjs/websockets": "^11.0.12",
     "bcryptjs": "^3.0.2",
     "bullmq": "^6.7.10",
@@ -32,24 +32,25 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "socket.io": "^4.8.4",
-    "swagger-ui-express": "^5.0.1",
     "zod": "^3.24.2"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.5",
     "@nestjs/schematics": "^11.0.2",
+    "@swc/core": "^1.16.22",
     "@types/bcryptjs": "^2.4.6",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.1",
-    "@types/jest": "^30.0.0",
     "@types/node": "^22.13.10",
     "@types/passport-jwt": "^4.0.2",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "eslint": "^10.16.0",
-    "jest": "^30.5.2",
+    "pg": "^8.23.1",
     "supertest": "^7.3.2",
-    "ts-jest": "^29.4.15",
     "typescript": "^5.8.2",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.74.0",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^3.2.4"
   }
 }

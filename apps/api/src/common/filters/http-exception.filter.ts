@@ -15,7 +15,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const req = ctx.getRequest<Request>();
 
     if (!(exception instanceof HttpException)) {
-      // eslint-disable-next-line no-console
       console.error("[Unhandled]", exception);
     }
 

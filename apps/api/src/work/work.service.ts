@@ -454,7 +454,7 @@ export class WorkService {
   }
 
   async listComments(orgId: string, issueId: string) {
-    const issue = await this.assertIssue(orgId, issueId);
+    await this.assertIssue(orgId, issueId);
     const cached = await this.cache.getJson<Awaited<ReturnType<WorkService["listCommentsUncached"]>>>(
       this.commentsCacheKey(orgId, issueId),
     );

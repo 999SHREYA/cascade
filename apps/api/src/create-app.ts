@@ -1,9 +1,9 @@
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import cookieParser from "cookie-parser";
 import { AppModule } from "./app.module";
 
 export async function createApp() {
+  const cookieParser = require("cookie-parser") as () => import("express").RequestHandler;
   const app = await NestFactory.create(AppModule, {
     logger: process.env.NODE_ENV === "test" ? false : ["error", "warn", "log"],
   });
